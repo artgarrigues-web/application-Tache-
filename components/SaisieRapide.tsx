@@ -11,7 +11,9 @@
 
    Deux présentations du même contenu :
    - téléphone : feuille qui monte du bas (bouton « + ») ;
-   - ordinateur : barre toujours visible sous l'en-tête (touche A pour y aller).        */
+   - ordinateur : barre toujours visible sous l'en-tête (touche A pour y aller).
+   Les deux ont un bouton MICRO (components/Dictee.tsx) : on dicte la phrase au lieu de
+   la taper, puis on vérifie les pastilles et on appuie sur « Ajouter » comme d'habitude. */
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, Clock, Flag, Send, X } from "lucide-react";
@@ -21,6 +23,7 @@ import { analyserSaisie, libelleDuree, type ChampSaisie, type SaisieAnalysee } f
 import { PRIORITES, type DonneesTache, type Recurrence } from "@/lib/types";
 import { IconeAjouter, IconeDuree, IconeLieu, IconeRepeter } from "./Icones";
 import { FeuilleBas } from "./Mobile";
+import { BoutonMicro, EtatDicteeLigne, useDictee } from "./Dictee";
 
 /* Ce que la saisie transmet pour créer la tâche (ou pré-remplir le formulaire). */
 export type BrouillonSaisie = Pick<DonneesTache, "titre" | "date" | "heure" | "dureeMinutes" | "lieu" | "recurrence"> &
@@ -66,7 +69,8 @@ function useSaisie(jourAffiche: string | undefined, dateDefaut: string | undefin
   useEffect(() => { if (!texte.trim()) setIgnores([]); }, [texte]);
 
   const brouillon: BrouillonSaisie = {
-    titre: a.titre, date, heure: date ? a.heure : "", dureeMinutes: a.dureeMinutes, lieu: a.lieu,
+    // Majuscule au titre : « demain acheter du pain » (souvent dicté ainsi) → « Acheter du pain ».
+    titre: majuscule(a.titre), date, heure: date ? a.heure : "", dureeMinutes: a.dureeMinutes, lieu: a.lieu,
     recurrence: date ? a.recurrence : null, ...(a.priorite ? { priorite: a.priorite } : {}),
   };
   return {
@@ -145,7 +149,7 @@ function Apercu({ s }: { s: EtatSaisie }) {
   if (!s.a.titre) return <p className="apercu-saisie avertissement-saisie">Il manque le titre de la tâche.</p>;
   return (
     <p className="apercu-saisie">
-      Titre : <strong>{s.a.titre}</strong>{!s.date && " · va dans la Checklist"}
+      Titre : <strong>{s.brouillon.titre}</strong>{!s.date && " · va dans la Checklist"}
     </p>
   );
 }
@@ -158,6 +162,7 @@ export function SaisieRapide({ onCreer, onDetails, onFermer, jourAffiche }: {
   jourAffiche?: string; // "AAAA-MM-JJ" : jour affiché dans l'agenda, proposé par défaut s'il n'est ni aujourd'hui ni demain
 }) {
   const s = useSaisie(jourAffiche, undefined);
+  const d = useDictee(s.texte, s.setTexte);
   const [envoi, setEnvoi] = useState(false);
 
   async function valider() {
@@ -175,8 +180,10 @@ export function SaisieRapide({ onCreer, onDetails, onFermer, jourAffiche }: {
           {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
           <input autoFocus value={s.texte} onChange={(e) => s.setTexte(e.target.value)} placeholder={EXEMPLE}
             aria-label="Nouvelle tâche, en une phrase" enterKeyHint="send" autoComplete="off" />
+          <BoutonMicro d={d} />
           <button type="submit" className="btn btn-principal" aria-label="Ajouter" disabled={!s.a.titre || envoi}><Send aria-hidden="true" /></button>
         </div>
+        <EtatDicteeLigne d={d} />
         <Pastilles s={s} />
         <ChoixDeDate s={s} />
         <Apercu s={s} />
@@ -195,6 +202,7 @@ export function BarreSaisieRapide({ onCreer, onDetails, dateDefaut }: {
   dateDefaut: string; // date proposée si la phrase n'en contient pas ("" = Checklist)
 }) {
   const s = useSaisie(dateDefaut || undefined, dateDefaut);
+  const d = useDictee(s.texte, s.setTexte);
   const [envoi, setEnvoi] = useState(false);
   const champ = useRef<HTMLInputElement>(null);
   const tape = s.texte.trim() !== "";
@@ -226,8 +234,10 @@ export function BarreSaisieRapide({ onCreer, onDetails, dateDefaut }: {
           onKeyDown={(e) => { if (e.key === "Escape") { s.vider(); e.currentTarget.blur(); } }}
           placeholder={`Ajouter une tâche en une phrase : « ${EXEMPLE.replace("Ex. : ", "")} »`}
           aria-label="Ajout rapide d'une tâche, en une phrase" autoComplete="off" />
+        <BoutonMicro d={d} />
         <button type="submit" className="btn btn-principal" disabled={!s.a.titre || envoi}><Send aria-hidden="true" /> Ajouter</button>
       </div>
+      <EtatDicteeLigne d={d} />
       {tape && (
         <div className="details-saisie">
           <Pastilles s={s} />
