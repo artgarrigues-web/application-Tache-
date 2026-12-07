@@ -1353,6 +1353,37 @@ body:has(.page.mobile) .tache-actions { display: none; }
 .details-saisie .apercu-saisie { flex: 1 1 220px; }
 .details-saisie .lien { margin-left: auto; }
 
+/* Dictée vocale (components/Dictee.tsx) : bouton micro rond à côté du champ. */
+.ligne-saisie .btn-micro {
+  flex: none; display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--bord); background: var(--surface); color: var(--texte-doux); cursor: pointer;
+}
+.barre-saisie .ligne-saisie .btn-micro, .barre-saisie:not(.active) .ligne-saisie .btn-micro { display: grid; width: 38px; min-height: 38px; padding: 0; } /* visible même barre vide */
+.ligne-saisie .btn-micro:hover { color: var(--accent); border-color: var(--accent); }
+.ligne-saisie .btn-micro svg { width: 20px; height: 20px; }
+.ligne-saisie .btn-micro.indisponible { opacity: 0.55; }
+.ligne-saisie .btn-micro.ecoute {
+  color: #fff; background: var(--retard); border-color: var(--retard);
+  animation: pulsation-micro 1.4s ease-out infinite;
+}
+.ligne-saisie .btn-micro.ecoute svg { width: 16px; height: 16px; fill: currentColor; }
+@keyframes pulsation-micro {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--retard) 45%, transparent); }
+  100% { box-shadow: 0 0 0 12px transparent; }
+}
+.etat-dictee { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 2px 4px; font-size: 0.9rem; color: var(--texte-doux); }
+.etat-dictee em { font-style: normal; color: var(--texte); }
+.etat-dictee.erreur { color: var(--retard); }
+.etat-dictee.erreur .lien { margin-left: auto; }
+.etat-dictee .onde { display: inline-flex; align-items: center; gap: 3px; height: 16px; }
+.etat-dictee .onde i { width: 3px; height: 100%; border-radius: 2px; background: var(--retard); animation: onde-micro 0.9s ease-in-out infinite; }
+.etat-dictee .onde i:nth-child(2) { animation-delay: 0.15s; }
+.etat-dictee .onde i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes onde-micro { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .ligne-saisie .btn-micro.ecoute, .etat-dictee .onde i { animation: none; }
+}
+
 /* =====================================================================
    Ajouts du 26/11/2026 : rappels, corbeille, agendas externes, « Ma journée »
    Même langage visuel que le reste : cartes à coins de 10-14 px, bleu = action,
